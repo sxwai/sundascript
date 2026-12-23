@@ -1,0 +1,37 @@
+{
+  "name": "sundascript",
+  "version": "0.3.0",
+  "description": "Bahasa pemrograman & web framework bergaya santai berbahasa Sunda",
+  "main": "src/index.js",
+  "bin": {
+    "sunda": "./bin/sunda.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "sundascript",
+    "transpiler",
+    "bahasa-sunda",
+    "framework"
+  ],
+  "license": "MIT",
+  "author": "sxwai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sxwai/sundascript.git"
+  },
+  "homepage": "https://github.com/sxwai/sundascript#readme",
+  "bugs": {
+    "url": "https://github.com/sxwai/sundascript/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

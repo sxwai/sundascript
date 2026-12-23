@@ -1,0 +1,11 @@
+tetep tombol = ambil("#tombol")
+tetep judul = ambil("#judul")
+
+fungsi pas_diklik()
+  judul.eusi_teks = "Tombol geus diklik!"
+  judul.gaya.warna = "green"
+  tetep item = jieun_kotak("li", "Halo ti SundaScript!")
+  tambahkeun("#daftar", item)
+beres
+
+lamun_diklik("#tombol", pas_diklik)

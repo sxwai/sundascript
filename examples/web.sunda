@@ -1,0 +1,20 @@
+// Web server nganggo SundaWeb
+tetep app = jieun_server()
+
+fungsi halaman_utama(req, res)
+  res.kirim("Sampurasun! Ieu server SundaScript.")
+beres
+
+fungsi halaman_halo(req, res)
+  res.kirim_html("<h1>Wilujeng Sumping di SundaWeb!</h1>")
+beres
+
+fungsi api_data(req, res)
+  res.kirim_json({ ngaran: "Aldi", status: "jalan" })
+beres
+
+app.rute("/", halaman_utama)
+app.rute("/halo", halaman_halo)
+app.rute("/api/data", api_data)
+
+app.denger(3000)
