@@ -1,7 +1,7 @@
 tetep app = jieun_server()
 app.statis("public")
 
-ieu cara push ke git untuk update catetan = []
+ieu updatecatetan = []
 
 app.rute("/api/status", fn(req, res)
   res.kirim_json({ status: "jalan", ngaran: "SundaWeb App" })
