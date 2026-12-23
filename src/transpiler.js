@@ -6,6 +6,15 @@ const ABAIKAN = ["SPACE", "NEWLINE", "COMMENT"];
 const SAMBUNG = new Set(["+", "-", "*", "/", "%", "=", ",", ".", "?", ":", "&&", "||", "<", ">", "<=", ">=", "==", "===", "!=", "!=="]);
 const SAMBUNG_KATA = new Set(["jeung", "atawa", "sarua", "beda", "lain"]);
 
+// Singkatan & gaya santai keyword (ramah pemula)
+const ALIAS_PENDEK = {
+  mun: "upami",
+  lamun: "upami",
+  fn: "fungsi",
+  balek: "balikkeun",
+  cetak: "tampilkeun",
+};
+
 function buatError(pesan, baris, tip) {
   const err = new Error(pesan);
   err.sundaLine = baris;
@@ -79,9 +88,9 @@ function terjemahkan(tokens, barisAwal) {
       }
       if (t.value === ";" && header && dalam === header.dalam) tutupHeader();
     } else if (t.type === "WORD" && !properti) {
-      const kata = t.value;
       const { t: n, j } = berikut(i);
       const kunci = n && n.value === ":" && prev && (prev.value === "{" || prev.value === ",");
+      const kata = !kunci && has(ALIAS_PENDEK, t.value) ? ALIAS_PENDEK[t.value] : t.value;
       const atas = blok[blok.length - 1];
 
       if (kunci) {
@@ -94,7 +103,7 @@ function terjemahkan(tokens, barisAwal) {
         blok.pop();
         hasil = "}";
       } else if (kata === "sanes") {
-        const elseIf = n && n.value === "upami";
+        const elseIf = n && (n.value === "upami" || n.value === "mun" || n.value === "lamun");
         if (!atas || atas.jenis !== "upami") {
           throw buatError(`Aya '${elseIf ? "sanes upami" : "sanes"}' tapi teu aya 'upami' di luhurna.`, baris, "Pastikeun 'sanes' aya di jero blok 'upami ... beres'.");
         }
@@ -125,14 +134,15 @@ function terjemahkan(tokens, barisAwal) {
       } else if (kata === "ti" && header && header.blok === "unggal") {
         hasil = "of";
       } else if (kata === "fungsi") {
-        fn = { dalam, baris };
+        fn = { dalam, baris, tungguNama: true };
         if (atas && atas.jenis === "kelas" && atas.dalam === dalam && (awal || prev.value === "static" || prev.value === "async")) {
           while (tokens[i + 1] && tokens[i + 1].type === "SPACE") i++;
           hasil = "";
         } else {
           hasil = "function";
         }
-      } else if (kata === "wangun" && fn) {
+      } else if (kata === "wangun" && fn && fn.tungguNama) {
+        fn.tungguNama = false;
         hasil = "constructor";
       } else if (kata === "tampilkeun") {
         const panggil = tokens[i + 1] && tokens[i + 1].value === "(";
@@ -161,12 +171,14 @@ function terjemahkan(tokens, barisAwal) {
     }
 
     tulis(hasil);
+    if (fn && fn.tungguNama && t.value !== "fungsi" && t.value !== "fn" && t.value !== "constructor") {
+      fn.tungguNama = false;
+    }
     prev = t;
     barisPrev = baris;
   }
 
   if (header) tutupHeader();
-
   if (blok.length || fn) {
     const b = blok[blok.length - 1] || { jenis: "fungsi", baris: fn.baris };
     throw buatError(

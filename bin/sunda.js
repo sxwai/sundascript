@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 const fs = require("fs");
 const path = require("path");
+const { spawn } = require("child_process");
 const { jalankeun } = require("../src/loader");
 const { bangun, TANDA } = require("../src/build");
+const { transpile } = require("../src/transpiler");
 const { cetakError, warna } = require("../src/errorFormatter");
 const pkg = require("../package.json");
 const { jalankeunUpdate } = require("../src/updater");
@@ -18,11 +20,12 @@ function tampilkanTulungan() {
   console.log(`${warna.bold}${warna.biru}SundaScript v${pkg.version}${warna.reset}`);
   console.log("");
   console.log("Pemakaian:");
+  console.log("");
   console.log("  sunda anyar <nama-project>     # Jieun template project anyar");
   console.log("  sunda jalankeun <file.sunda>   # Jalankan langsung");
   console.log("  sunda bangun <file.sunda>      # Ubah jadi file .js (--paksa: timpa)");
   console.log("  sunda apdet                    # Update SundaScript ka versi anyar");
-  console.log("  sunda -tulungan                # Tampilkeun bantuan ieu");
+  console.log("  sunda tulungan                 # Tampilkeun bantuan ieu");
   console.log("  sunda -v                       # Cek versi SundaScript");
 }
 
@@ -31,7 +34,7 @@ if (perintah === "-v" || perintah === "--version") {
   console.log(`SundaScript v${pkg.version}`);
   process.exit(0);
 }
-if (["-tulungan", "-h", "--help"].includes(perintah)) {
+if (["tulungan", "-h", "--help"].includes(perintah)) {
   tampilkanTulungan();
   process.exit(0);
 }
@@ -44,7 +47,7 @@ if (!perintah || !target) {
   process.exit(1);
 }
 if (!["anyar", "jalankeun", "bangun"].includes(perintah)) {
-  gagal(`Perintah "${perintah}" teu dikenal. Tingali: sunda -tulungan`);
+  gagal(`Perintah "${perintah}" teu dikenal. Tingali: sunda tulungan`);
 }
 
 // === PERINTAH 1: BIKIN TEMPLATE PROJECT ===
@@ -100,20 +103,16 @@ app.denger(3000)
     "utf8"
   );
 
-  // Template frontend: public/app.sunda
+  // Template frontend: public/app.sunda (gaya ringkas v0.4)
   fs.writeFileSync(
     path.join(publicDir, "app.sunda"),
-    `ieu itung = 0
+    `ieu jumlah = 0
 
-fungsi pas_diklik()
-  itung = itung + 1
-  tetep judul = dokumen.teangan("#judul")
-  judul.eusi_teks = "Tombol diklik ka-" + itung
-  tetep item = dokumen.jieun_elemen("li", "Aksi ka-" + itung)
-  dokumen.teangan("#daftar").tambah_anak(item)
-beres
-
-dokumen.teangan("#tombol").tambah_acara("click", pas_diklik)
+klik("#tombol", fn()
+  jumlah = jumlah + 1
+  tulis("#judul", "Tombol diklik ka-" + jumlah)
+  taroh("#daftar", baris_list("Aksi ka-" + jumlah))
+beres)
 `,
     "utf8"
   );
@@ -125,6 +124,95 @@ dokumen.teangan("#tombol").tambah_acara("click", pas_diklik)
   process.exit(0);
 }
 
+// === WATCHER BACKEND OTOMATIS (ANTI-CRASH) ===
+function mulaiDenganWatch(fullPath) {
+  const folder = path.dirname(fullPath);
+  let child = null;
+  let sedangRestart = false;
+  let mauKeluar = false;
+  let timer = null;
+
+  function jalankanChild() {
+    child = spawn(process.execPath, [__filename, "jalankeun", fullPath], {
+      stdio: "inherit",
+      env: { ...process.env, SUNDA_CHILD: "1" },
+    });
+    child.on("exit", (code) => {
+      if (mauKeluar) return;
+      if (sedangRestart) {
+        sedangRestart = false;
+        jalankanChild();
+      } else if (code !== 0 && code !== null) {
+        console.log(`${warna.kuning}⏳ Server ngadagoan perbaikan...${warna.reset} Benerkeun kode lalu simpen deui.`);
+        child = null;
+      }
+    });
+  }
+
+  function restart(fileYangRobah) {
+    // Cek sintaks heula samemeh mareuman server lila
+    if (fileYangRobah && fileYangRobah.endsWith(".sunda") && fs.existsSync(fileYangRobah)) {
+      const isi = fs.readFileSync(fileYangRobah, "utf8");
+      try {
+        transpile(isi);
+      } catch (err) {
+        cetakError({
+          err,
+          filePath: fileYangRobah,
+          kodeSunda: isi,
+          judul: "ERROR SINTAKS (SERVER LILA MASIH JALAN)",
+        });
+        console.log(`${warna.hijau}ℹ Server teu pareum.${warna.reset} Benerkeun lalu simpen deui.\n`);
+        return;
+      }
+    }
+
+    if (!child) {
+      jalankanChild();
+      return;
+    }
+    if (sedangRestart) return;
+    sedangRestart = true;
+    child.kill();
+  }
+
+  jalankanChild();
+  console.log(`${warna.abu}👀 Mode auto-reload aktif. Tekan Ctrl+C pikeun eureun.${warna.reset}`);
+
+  const tanganiUbah = (_, namaFile) => {
+    if (!namaFile) return;
+    const norm = namaFile.replace(/\\/g, "/");
+    const bagian = norm.split("/");
+    // Skip file tersembunyi, public/, data/, node_modules/, dan non-.sunda
+    if (
+      bagian.some((b) => b.startsWith(".")) ||
+      ["public", "data", "node_modules"].includes(bagian[0]) ||
+      !norm.endsWith(".sunda")
+    ) {
+      return;
+    }
+
+    const fullChanged = path.join(folder, namaFile);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      console.log(`\n${warna.biru}↻ Backend robah:${warna.reset} ${norm}`);
+      restart(fullChanged);
+    }, 150);
+  };
+
+  try {
+    fs.watch(folder, { recursive: true }, tanganiUbah);
+  } catch {
+    fs.watch(folder, tanganiUbah);
+  }
+
+  process.on("SIGINT", () => {
+    mauKeluar = true;
+    if (child) child.kill();
+    process.exit(0);
+  });
+}
+
 // === PERINTAH 2 & 3: JALANKEUN & BANGUN ===
 const fullPath = path.resolve(process.cwd(), target);
 if (!fs.existsSync(fullPath)) gagal(`File "${target}" teu kapanggih.`);
@@ -132,6 +220,15 @@ if (!fullPath.endsWith(".sunda")) gagal("File kudu make ekstensi .sunda");
 
 try {
   if (perintah === "jalankeun") {
+    const kodeSunda = fs.readFileSync(fullPath, "utf8");
+    if (
+      /\bjieun_server\s*\(/.test(kodeSunda) &&
+      !process.env.SUNDA_CHILD &&
+      !opsi.includes("--sekali")
+    ) {
+      mulaiDenganWatch(fullPath);
+      return;
+    }
     jalankeun(fullPath);
   } else {
     const outPath = fullPath.replace(/\.sunda$/, ".js");

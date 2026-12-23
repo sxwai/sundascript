@@ -1,0 +1,21 @@
+tetep app = jieun_server()
+app.statis("public")
+
+ieu cara push ke git untuk update catetan = []
+
+app.rute("/api/status", fn(req, res)
+  res.kirim_json({ status: "jalan", ngaran: "SundaWeb App" })
+beres)
+
+app.rute("/api/catetan", fn(req, res)
+  res.kirim_json(catetan)
+beres)
+
+app.kirim_rute("/api/catetan", async fn(req, res)
+  tetep data = await req.baca_json()
+  tetep item = { teks: data.teks || "" }
+  catetan.dorong(item)
+  res.kirim_json(item, 201)
+beres)
+
+app.denger(3000)

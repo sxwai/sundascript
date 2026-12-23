@@ -1,11 +1,41 @@
-tetep tombol = ambil("#tombol")
-tetep judul = ambil("#judul")
-
-fungsi pas_diklik()
-  judul.eusi_teks = "Tombol geus diklik!"
-  judul.gaya.warna = "green"
-  tetep item = jieun_kotak("li", "Halo ti SundaScript!")
-  tambahkeun("#daftar", item)
+fn apdet_jumlah()
+  tetep total = pilih_kabeh("#daftar li").panjang
+  teks("#jumlah", "Total catetan: " + total)
 beres
 
-lamun_diklik("#tombol", pas_diklik)
+fn jieun_item(data)
+  tetep li = jieun("li")
+  tetep btn = jieun("button", "Hapus", "tombol-hapus")
+
+  klik(btn, fn()
+    piceun(li)
+    apdet_jumlah()
+  beres)
+
+  taroh(li, jieun("span", data.teks), btn)
+  taroh("#daftar", li)
+  apdet_jumlah()
+beres
+
+fn tambah_catetan()
+  tetep isi = eusi("#input-catetan").trim()
+  mun isi sarua ""
+    beja("Tulis heula catetanana!")
+    balek
+  beres
+
+  kirim_json("/api/catetan", { teks: isi }, fn(data)
+    jieun_item(data)
+    eusi("#input-catetan", "")
+    fokus("#input-catetan")
+  beres)
+beres
+
+klik("#tombol-tambah", tambah_catetan)
+pas_enter("#input-catetan", tambah_catetan)
+
+pas_siap(fn()
+  tarik_json("/api/catetan", fn(daftar)
+    daftar.forEach(jieun_item)
+  beres)
+beres)

@@ -19,7 +19,7 @@ function cocok(pola, kode, i) {
 // "/" dianggap awal regex kalau sebelumnya bukan nilai.
 function bisaRegex(prev) {
   if (!prev) return true;
-  if (prev.type === "WORD") return ["balikkeun", "return", "upami", "salila"].includes(prev.value);
+  if (prev.type === "WORD") return ["balikkeun", "balek", "return", "upami", "mun", "lamun", "salila"].includes(prev.value);
   if (["NUMBER", "STRING", "TEMPLATE", "REGEX"].includes(prev.type)) return false;
   return ![")", "]", "}", "++", "--"].includes(prev.value);
 }

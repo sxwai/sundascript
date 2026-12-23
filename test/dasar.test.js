@@ -32,6 +32,9 @@ const kasus = {
   "callback satu baris": ['tampilkeun [1, 2].map(fungsi(x) balikkeun x * 2 beres).gabung("-")', "2-4"],
   "kondisi banyak baris": ['upami bener jeung\n bener\n tampilkeun "ok"\nberes', "ok"],
   "string, komentar, regex aman": ["/* don't beres */\ntampilkeun \"upami beres\".replace(/'/g, \"\")", "upami beres"],
+  "alias pendek dan lamun": ['fn cek(x)\n lamun x sarua 1\n  balek "hijian"\n sanes lamun x sarua 2\n  balek "duaan"\n sanes\n  balek "lian"\n beres\nberes\ncetak cek(2)', "duaan"],
+  "wangun jadi parameter aman": ['fn halo(wangun)\n balek wangun\nberes\ncetak halo("ok")', "ok"],
+  "regex setelah balek": ['fn bersih(t)\n balek /a/.test(t)\nberes\ncetak bersih("a")', "true"],
 };
 
 for (const [nama, [kode, harapan]] of Object.entries(kasus)) {
@@ -65,7 +68,7 @@ test("pakai file lain", () => {
     "7"
   );
 });
-
+  
 test("bangun tidak menimpa file .js tulisan tangan", () => {
   const d = sementara();
   fs.writeFileSync(path.join(d, "a.sunda"), "tampilkeun 1");
@@ -104,4 +107,17 @@ test("server: aman dari traversal dan tidak mati saat error", async (t) => {
   assert.strictEqual(await status("/boom"), 500);
   assert.strictEqual(await status("/boom-async"), 500);
   assert.strictEqual(await status("/"), 200);
+
+  // /sunda-ui.js menyertakan pasangRuntime dan helper ringkas v0.4
+  const uiJs = await new Promise((resolve, reject) => {
+    http.get({ host: "127.0.0.1", port: server.address().port, path: "/sunda-ui.js" }, (res) => {
+      let body = "";
+      res.on("data", (c) => (body += c));
+      res.on("end", () => resolve(body));
+    }).on("error", reject);
+  });
+  assert.match(uiJs, /pasangRuntime|panjang/);
+  assert.match(uiJs, /function tombol\(/);
+  assert.match(uiJs, /function tulis\(/);
+  assert.match(uiJs, /function itung\(/);
 });

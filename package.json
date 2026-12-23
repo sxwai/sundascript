@@ -1,6 +1,6 @@
 {
   "name": "sundascript",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Bahasa pemrograman & web framework bergaya santai berbahasa Sunda",
   "main": "src/index.js",
   "bin": {
